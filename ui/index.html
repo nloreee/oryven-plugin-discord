@@ -1,179 +1,23 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Discord Webhooks â€” Oryven Plugin</title>
-    <link rel="stylesheet" href="/api/v1/plugins/theme.css" />
-    <style>
-      .wrap { max-width: 820px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
-      .card { background: var(--oy-surface, #18181b); border: 1px solid var(--oy-border, rgba(244,244,245,0.09)); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-      .title { font-size: 16px; font-weight: 600; margin: 0; color: var(--oy-ink, #f4f4f5); }
-      .desc { font-size: 13px; color: var(--oy-ink-secondary, #a1a1aa); margin: 0; }
-      .field { display: flex; flex-direction: column; gap: 6px; }
-      label { font-size: 12.5px; font-weight: 500; color: var(--oy-ink, #f4f4f5); }
-      input[type="text"], input[type="url"], input[type="password"] {
-        width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 8px;
-        border: 1px solid var(--oy-border-strong, rgba(244,244,245,0.16));
-        background: var(--oy-canvas-subtle, #141417); color: var(--oy-ink, #f4f4f5); font: inherit; font-size: 13px;
-      }
-      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-      button {
-        cursor: pointer; border-radius: 8px; border: 1px solid transparent; padding: 8px 14px;
-        font: inherit; font-size: 13px; font-weight: 600; transition: opacity 150ms;
-      }
-      .btn-primary { background: var(--oy-accent, #3b82f6); color: #fff; }
-      .btn-secondary { background: var(--oy-surface-elevated, #222226); color: var(--oy-ink, #f4f4f5); border-color: var(--oy-border-strong, rgba(244,244,245,0.16)); }
-      .status { font-size: 12.5px; padding: 8px 12px; border-radius: 8px; display: none; }
-      .status.ok { display: block; background: rgba(52,211,153,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.3); }
-      .status.err { display: block; background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
-      .activity-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--oy-canvas-subtle, #141417); border: 1px solid var(--oy-border, rgba(244,244,245,0.08)); }
-      .meta { font-size: 12px; color: var(--oy-ink-secondary, #a1a1aa); }
-    </style>
-  </head>
-  <body>
-    <div class="wrap">
-      <div class="card">
-        <h1 class="title">Discord Webhooks</h1>
-        <p class="desc">Send rich embeds to your Discord channel when movies or episodes are logged in Oryven.</p>
-
-        <div class="field">
-          <label for="webhookUrl">Discord Webhook URL</label>
-          <input id="webhookUrl" type="url" placeholder="https://discord.com/api/webhooks/..." />
-        </div>
-
-        <div class="field">
-          <label for="botUsername">Display Name</label>
-          <input id="botUsername" type="text" placeholder="Oryven" value="Oryven" />
-        </div>
-
-        <div class="row">
-          <button id="saveBtn" class="btn-primary" type="button">Save Settings</button>
-          <button id="testBtn" class="btn-secondary" type="button">Send Test Embed</button>
-        </div>
-
-        <div id="status" class="status"></div>
-      </div>
-
-      <div class="card">
-        <h2 class="title">Share Recent Watch Activity</h2>
-        <p class="desc">Quickly post any of your recent Oryven watch logs as a formatted Discord embed.</p>
-        <div id="recentList" class="desc">Loading recent activityâ€¦</div>
-      </div>
-    </div>
-
-    <script>
-      const STORAGE_KEY = "oryven.plugin.discord.local";
-      const webhookEl = document.getElementById("webhookUrl");
-      const botEl = document.getElementById("botUsername");
-      const statusEl = document.getElementById("status");
-      const recentEl = document.getElementById("recentList");
-
-      function showStatus(msg, ok) {
-        statusEl.textContent = msg;
-        statusEl.className = "status " + (ok ? "ok" : "err");
-      }
-
-      function loadLocal() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-          if (saved.webhookUrl) webhookEl.value = saved.webhookUrl;
-          if (saved.botUsername) botEl.value = saved.botUsername;
-        } catch {}
-      }
-
-      document.getElementById("saveBtn").addEventListener("click", () => {
-        const url = webhookEl.value.trim();
-        if (!/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(url)) {
-          showStatus("Please enter a valid https://discord.com/api/webhooks/... URL.", false);
-          return;
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          webhookUrl: url,
-          botUsername: botEl.value.trim() || "Oryven",
-        }));
-        showStatus("Webhook settings saved.", true);
-      });
-
-      async function postWebhook(embed) {
-        const url = webhookEl.value.trim();
-        if (!url) {
-          showStatus("Configure a Discord Webhook URL first.", false);
-          return false;
-        }
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: botEl.value.trim() || "Oryven",
-            embeds: [embed],
-          }),
-        });
-        if (!res.ok) throw new Error("Discord returned HTTP " + res.status);
-        return true;
-      }
-
-      document.getElementById("testBtn").addEventListener("click", async () => {
-        try {
-          await postWebhook({
-            title: "Oryven Discord Bridge Connected",
-            description: "Your Oryven instance is ready to share rich watch activity embeds!",
-            color: 0x3b82f6,
-            footer: { text: "oryven-plugin-discord v1.0.0" },
-            timestamp: new Date().toISOString(),
-          });
-          showStatus("Test embed sent to Discord!", true);
-        } catch (err) {
-          showStatus("Failed to send test embed: " + (err.message || err), false);
-        }
-      });
-
-      async function loadRecent() {
-        try {
-          const res = await fetch("/api/v1/activity?page=1&pageSize=6", { credentials: "include" });
-          if (!res.ok) throw new Error("Unable to load activity");
-          const data = await res.json();
-          const items = data.items || [];
-          if (items.length === 0) {
-            recentEl.textContent = "No recent watch activity found yet.";
-            return;
-          }
-          recentEl.innerHTML = "";
-          for (const item of items) {
-            const title = item.media?.title || "Untitled";
-            const ep = item.episode ? ` Â· S${String(item.episode.seasonNumber).padStart(2,"0")}E${String(item.episode.episodeNumber).padStart(2,"0")}` : "";
-            const row = document.createElement("div");
-            row.className = "activity-item";
-            row.innerHTML = `<div><strong>${title}${ep}</strong><div class="meta">${item.watchedAt ? new Date(item.watchedAt).toLocaleString() : "Unknown date"}</div></div>`;
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "btn-secondary";
-            btn.textContent = "Share";
-            btn.addEventListener("click", async () => {
-              try {
-                await postWebhook({
-                  title: title + ep,
-                  description: item.notes || "Logged on Oryven",
-                  color: item.media?.mediaType === "movie" ? 0x3b82f6 : 0x34d399,
-                  thumbnail: item.media?.posterUrl ? { url: item.media.posterUrl } : undefined,
-                  footer: { text: "Oryven Media Tracker" },
-                  timestamp: item.watchedAt || new Date().toISOString(),
-                });
-                showStatus(`Shared "${title}${ep}" to Discord!`, true);
-              } catch (err) {
-                showStatus("Failed to share: " + (err.message || err), false);
-              }
-            });
-            row.appendChild(btn);
-            recentEl.appendChild(row);
-          }
-        } catch {
-          recentEl.textContent = "Sign in to Oryven to load your recent activity.";
-        }
-      }
-
-      loadLocal();
-      loadRecent();
-    </script>
-  </body>
-</html>
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/api/v1/plugins/theme.css"></head>
+<body><div class="oy-page"><div class="oy-card oy-stack">
+<h1 class="oy-card-title" id="t"></h1><p class="oy-card-description" id="d"></p>
+<label id="lw"></label><input id="wh" type="url" class="oy-input" placeholder="https://discord.com/api/webhooks/...">
+<label id="ln"></label><input id="nm" type="text" class="oy-input" value="Oryven">
+<div class="oy-row"><button id="sv" class="oy-btn"></button><button id="ts" class="oy-btn"></button></div><div id="st" class="oy-card-description"></div></div>
+<div class="oy-card oy-stack"><h2 class="oy-card-title" id="rt"></h2><div id="list" class="oy-card-description"></div></div></div>
+<script>
+const L=new URLSearchParams(location.search).get("locale")==="it"?"it":"en";
+const T={en:{t:"Discord Webhooks",d:"Personal webhook: stored only in your browser, so every user chooses their own channel.",lw:"Discord Webhook URL",ln:"Display name",sv:"Save",ts:"Send test",rt:"Share recent activity",share:"Share",bad:"Invalid Discord webhook URL.",saved:"Saved.",sent:"Sent!",fail:"Failed: ",none:"No recent activity.",ep:"Episode"},it:{t:"Discord Webhooks",d:"Webhook personale: salvato solo nel tuo browser, quindi ogni utente sceglie il proprio canale.",lw:"URL Webhook Discord",ln:"Nome visualizzato",sv:"Salva",ts:"Invia test",rt:"Condividi attività recente",share:"Condividi",bad:"URL webhook Discord non valido.",saved:"Salvato.",sent:"Inviato!",fail:"Errore: ",none:"Nessuna attività recente.",ep:"Episodio"}}[L];
+for(const k of ["t","d","lw","ln","sv","ts","rt"])document.getElementById(k).textContent=T[k];
+const K="oryven.plugin.discord.local",s=JSON.parse(localStorage.getItem(K)||"{}");wh.value=s.webhookUrl||"";nm.value=s.botUsername||"Oryven";
+const msg=(m)=>st.textContent=m,ok=u=>/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u);
+sv.onclick=()=>{if(!ok(wh.value.trim()))return msg(T.bad);localStorage.setItem(K,JSON.stringify({webhookUrl:wh.value.trim(),botUsername:nm.value.trim()||"Oryven"}));msg(T.saved)};
+async function post(e){const r=await fetch(wh.value.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:nm.value.trim()||"Oryven",embeds:[e]})});if(!r.ok)throw new Error("HTTP "+r.status)}
+ts.onclick=async()=>{try{await post({title:"Oryven",description:"Discord bridge connected",color:0x3b82f6});msg(T.sent)}catch(e){msg(T.fail+e.message)}};
+(async()=>{try{const r=await fetch("/api/v1/activity?page=1&pageSize=6",{credentials:"include"}),items=(await r.json()).items||[];
+if(!items.length){list.textContent=T.none;return}list.innerHTML="";
+for(const a of items){const m=a.mediaItem||{},ep=a.episode?" · S"+String(a.episode.seasonNumber).padStart(2,"0")+"E"+String(a.episode.episodeNumber).padStart(2,"0"):"",title=(m.title||"?")+ep;
+const row=document.createElement("div");row.className="oy-row";row.style.justifyContent="space-between";row.innerHTML="<span></span>";row.firstChild.textContent=title;
+const b=document.createElement("button");b.className="oy-btn";b.textContent=T.share;b.onclick=async()=>{try{await post({title,description:a.episode?.name?T.ep+": "+a.episode.name:(a.notes||""),color:m.mediaType==="movie"?0x3b82f6:0x34d399,thumbnail:m.posterUrl?{url:m.posterUrl}:undefined,footer:{text:"Oryven"},timestamp:a.watchedAt||new Date().toISOString()});msg(T.sent)}catch(e){msg(T.fail+e.message)}};
+row.appendChild(b);list.appendChild(row)}}catch{list.textContent=T.none}})();
+</script></body></html>

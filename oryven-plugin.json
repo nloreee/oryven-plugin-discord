@@ -2,7 +2,7 @@
   "id": "oryven-plugin-discord",
   "name": "Discord Webhooks",
   "description": "Send rich Discord embeds when movies or episodes are watched, rated, or reviewed in Oryven.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": {
     "name": "imLolloTv",
     "url": "https://github.com/imLolloTv/oryven-plugin-discord"
@@ -65,3 +65,4 @@
   "clientScripts": [],
   "dependencies": []
 }
+
