@@ -1,0 +1,67 @@
+{
+  "id": "oryven-plugin-discord",
+  "name": "Discord Webhooks",
+  "description": "Send rich Discord embeds when movies or episodes are watched, rated, or reviewed in Oryven.",
+  "version": "1.0.0",
+  "author": {
+    "name": "imLolloTv",
+    "url": "https://github.com/imLolloTv/oryven-plugin-discord"
+  },
+  "oryvenVersion": {
+    "min": "0.1.0"
+  },
+  "sdkVersion": "0.1.0",
+  "permissions": [
+    "activity.read",
+    "library.read",
+    "events.subscribe",
+    "ui.register"
+  ],
+  "configSchema": [
+    {
+      "key": "webhookUrl",
+      "label": "Discord Webhook URL",
+      "description": "Channel webhook URL from Discord Server Settings → Integrations → Webhooks.",
+      "type": "secret",
+      "required": true
+    },
+    {
+      "key": "botUsername",
+      "label": "Webhook Display Name",
+      "description": "Custom display name shown on Discord messages (default: Oryven).",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "notifyWatched",
+      "label": "Notify on Watched Movies & Episodes",
+      "description": "Send an embed whenever a watch activity is logged.",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "key": "notifyRatings",
+      "label": "Notify on Ratings",
+      "description": "Include star ratings and short notes in Discord embeds.",
+      "type": "boolean",
+      "required": false
+    }
+  ],
+  "events": [
+    "media.watched",
+    "media.rated"
+  ],
+  "jobs": [],
+  "uiExtensions": [
+    {
+      "id": "discord-settings",
+      "point": "settings.page",
+      "title": "Discord Webhooks",
+      "description": "Configure Discord Webhook embeds, test delivery, and share recent watch activity.",
+      "route": "/plugins",
+      "entryPath": "ui/index.html"
+    }
+  ],
+  "clientScripts": [],
+  "dependencies": []
+}
