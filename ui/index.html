@@ -1,23 +1,194 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/api/v1/plugins/theme.css"></head>
-<body><div class="oy-page"><div class="oy-card oy-stack">
-<h1 class="oy-card-title" id="t"></h1><p class="oy-card-description" id="d"></p>
-<label id="lw"></label><input id="wh" type="url" class="oy-input" placeholder="https://discord.com/api/webhooks/...">
-<label id="ln"></label><input id="nm" type="text" class="oy-input" value="Oryven">
-<div class="oy-row"><button id="sv" class="oy-btn"></button><button id="ts" class="oy-btn"></button></div><div id="st" class="oy-card-description"></div></div>
-<div class="oy-card oy-stack"><h2 class="oy-card-title" id="rt"></h2><div id="list" class="oy-card-description"></div></div></div>
-<script>
-const L=new URLSearchParams(location.search).get("locale")==="it"?"it":"en";
-const T={en:{t:"Discord Webhooks",d:"Personal webhook: stored only in your browser, so every user chooses their own channel.",lw:"Discord Webhook URL",ln:"Display name",sv:"Save",ts:"Send test",rt:"Share recent activity",share:"Share",bad:"Invalid Discord webhook URL.",saved:"Saved.",sent:"Sent!",fail:"Failed: ",none:"No recent activity.",ep:"Episode"},it:{t:"Discord Webhooks",d:"Webhook personale: salvato solo nel tuo browser, quindi ogni utente sceglie il proprio canale.",lw:"URL Webhook Discord",ln:"Nome visualizzato",sv:"Salva",ts:"Invia test",rt:"Condividi attivit� recente",share:"Condividi",bad:"URL webhook Discord non valido.",saved:"Salvato.",sent:"Inviato!",fail:"Errore: ",none:"Nessuna attivit� recente.",ep:"Episodio"}}[L];
-for(const k of ["t","d","lw","ln","sv","ts","rt"])document.getElementById(k).textContent=T[k];
-const K="oryven.plugin.discord.local",s=JSON.parse(localStorage.getItem(K)||"{}");wh.value=s.webhookUrl||"";nm.value=s.botUsername||"Oryven";
-const msg=(m)=>st.textContent=m,ok=u=>/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u);
-sv.onclick=()=>{if(!ok(wh.value.trim()))return msg(T.bad);localStorage.setItem(K,JSON.stringify({webhookUrl:wh.value.trim(),botUsername:nm.value.trim()||"Oryven"}));msg(T.saved)};
-async function post(e){const r=await fetch(wh.value.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:nm.value.trim()||"Oryven",embeds:[e]})});if(!r.ok)throw new Error("HTTP "+r.status)}
-ts.onclick=async()=>{try{await post({title:"Oryven",description:"Discord bridge connected",color:0x3b82f6});msg(T.sent)}catch(e){msg(T.fail+e.message)}};
-(async()=>{try{const r=await fetch("/api/v1/activity?page=1&pageSize=6",{credentials:"include"}),items=(await r.json()).items||[];
-if(!items.length){list.textContent=T.none;return}list.innerHTML="";
-for(const a of items){const m=a.mediaItem||{},ep=a.episode?" � S"+String(a.episode.seasonNumber).padStart(2,"0")+"E"+String(a.episode.episodeNumber).padStart(2,"0"):"",title=(m.title||"?")+ep;
-const row=document.createElement("div");row.className="oy-row";row.style.justifyContent="space-between";row.innerHTML="<span></span>";row.firstChild.textContent=title;
-const b=document.createElement("button");b.className="oy-btn";b.textContent=T.share;b.onclick=async()=>{try{await post({title,description:a.episode?.name?T.ep+": "+a.episode.name:(a.notes||""),color:m.mediaType==="movie"?0x3b82f6:0x34d399,thumbnail:m.posterUrl?{url:m.posterUrl}:undefined,footer:{text:"Oryven"},timestamp:a.watchedAt||new Date().toISOString()});msg(T.sent)}catch(e){msg(T.fail+e.message)}};
-row.appendChild(b);list.appendChild(row)}}catch{list.textContent=T.none}})();
-</script></body></html>
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/api/v1/plugins/theme.css">
+</head>
+<body>
+  <div class="oy-card oy-stack">
+    <div>
+      <h1 class="oy-card-title" id="t"></h1>
+      <p class="oy-card-description" id="d"></p>
+    </div>
+
+    <div id="migBox" class="oy-alert oy-alert-warning" style="display:none">
+      <div class="oy-stack" style="gap:8px">
+        <span id="migText"></span>
+        <div class="oy-row">
+          <button type="button" id="migBtn" class="oy-btn oy-btn-primary"></button>
+        </div>
+      </div>
+    </div>
+
+    <form id="cfgForm" class="oy-stack">
+      <div class="oy-stack" style="gap:6px">
+        <label for="webhookUrl" id="lWebhook"></label>
+        <input id="webhookUrl" type="password" class="oy-input" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+        <span id="hWebhook" class="oy-muted"></span>
+      </div>
+
+      <div class="oy-stack" style="gap:6px">
+        <label for="botUsername" id="lBot"></label>
+        <input id="botUsername" type="text" class="oy-input" placeholder="Oryven">
+      </div>
+
+      <label class="oy-row" style="cursor:pointer">
+        <input id="notifyWatched" type="checkbox" checked>
+        <span id="lWatched"></span>
+      </label>
+
+      <label class="oy-row" style="cursor:pointer">
+        <input id="notifyRatings" type="checkbox" checked>
+        <span id="lRatings"></span>
+      </label>
+
+      <div class="oy-row">
+        <button type="submit" id="saveBtn" class="oy-btn oy-btn-primary"></button>
+        <button type="button" id="testBtn" class="oy-btn"></button>
+      </div>
+    </form>
+
+    <div id="status" class="oy-muted"></div>
+  </div>
+
+  <script>
+    (async () => {
+      const isIt = (new URLSearchParams(location.search).get("locale") || "en").toLowerCase().startsWith("it");
+      const T = isIt
+        ? {
+            t: "Discord Webhooks",
+            d: "Salva il webhook lato server nel database di Oryven per inviare automaticamente gli embed su Discord quando registri una visione o un voto.",
+            lWebhook: "URL Webhook Discord",
+            hWebhook: "Salvato come segreto nel database (mai esposto in chiaro dopo il salvataggio).",
+            lBot: "Nome visualizzato",
+            lWatched: "Notifica automaticamente su film ed episodi visti",
+            lRatings: "Notifica automaticamente su voti e recensioni",
+            save: "Salva configurazione",
+            test: "Invia test dal server",
+            saved: "Configurazione salvata nel database.",
+            tested: "Embed di test inviato su Discord!",
+            migText: "Trovato un webhook precedente nel browser (localStorage). Migralo nel database per attivare gli invii automatici lato server.",
+            migBtn: "Migra webhook nel database",
+            invalidUrl: "Inserisci un URL webhook Discord valido (https://discord.com/api/webhooks/...).",
+          }
+        : {
+            t: "Discord Webhooks",
+            d: "Store your webhook server-side in Oryven's database to automatically deliver Discord embeds when watches or ratings are logged.",
+            lWebhook: "Discord Webhook URL",
+            hWebhook: "Stored as a server-side secret in the database (never exposed in plaintext after saving).",
+            lBot: "Display Name",
+            lWatched: "Automatically notify on watched movies & episodes",
+            lRatings: "Automatically notify on ratings & reviews",
+            save: "Save configuration",
+            test: "Send server test",
+            saved: "Configuration saved to database.",
+            tested: "Test embed delivered to Discord!",
+            migText: "Found a legacy webhook saved in browser localStorage. Migrate it to the server database to enable automatic notifications.",
+            migBtn: "Migrate webhook to database",
+            invalidUrl: "Enter a valid Discord webhook URL (https://discord.com/api/webhooks/...).",
+          };
+
+      document.getElementById("t").textContent = T.t;
+      document.getElementById("d").textContent = T.d;
+      document.getElementById("lWebhook").textContent = T.lWebhook;
+      document.getElementById("hWebhook").textContent = T.hWebhook;
+      document.getElementById("lBot").textContent = T.lBot;
+      document.getElementById("lWatched").textContent = T.lWatched;
+      document.getElementById("lRatings").textContent = T.lRatings;
+      document.getElementById("saveBtn").textContent = T.save;
+      document.getElementById("testBtn").textContent = T.test;
+      document.getElementById("migText").textContent = T.migText;
+      document.getElementById("migBtn").textContent = T.migBtn;
+
+      const webhookEl = document.getElementById("webhookUrl");
+      const botEl = document.getElementById("botUsername");
+      const watchedEl = document.getElementById("notifyWatched");
+      const ratingsEl = document.getElementById("notifyRatings");
+      const statusEl = document.getElementById("status");
+      const migBox = document.getElementById("migBox");
+      const migBtn = document.getElementById("migBtn");
+
+      const DISCORD_RE = /^https:\/\/(?:(?:ptb|canary)\.)?(?:discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+$/i;
+
+      async function loadConfig() {
+        const res = await fetch("/api/v1/admin/plugins/oryven-plugin-discord/config", { credentials: "include" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const cfg = data.config || {};
+        if (cfg.webhookUrl) webhookEl.value = cfg.webhookUrl;
+        if (cfg.botUsername) botEl.value = cfg.botUsername;
+        watchedEl.checked = cfg.notifyWatched !== false;
+        ratingsEl.checked = cfg.notifyRatings !== false;
+
+        // Detect legacy localStorage webhook for one-click migration
+        try {
+          const legacyRaw = localStorage.getItem("oryven.plugin.discord.local");
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            if (legacy?.webhookUrl && !cfg.webhookUrl) {
+              migBox.style.display = "block";
+              migBtn.onclick = async () => {
+                webhookEl.value = legacy.webhookUrl;
+                if (legacy.botUsername && !botEl.value) botEl.value = legacy.botUsername;
+                const ok = await saveConfig();
+                if (ok) {
+                  localStorage.removeItem("oryven.plugin.discord.local");
+                  migBox.style.display = "none";
+                }
+              };
+            }
+          }
+        } catch {}
+      }
+
+      async function saveConfig() {
+        const rawUrl = webhookEl.value.trim();
+        if (rawUrl && rawUrl !== "••••••••" && !DISCORD_RE.test(rawUrl)) {
+          statusEl.textContent = T.invalidUrl;
+          return false;
+        }
+        statusEl.textContent = "";
+        const res = await fetch("/api/v1/admin/plugins/oryven-plugin-discord/config", {
+          method: "PUT",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            config: {
+              webhookUrl: rawUrl,
+              botUsername: botEl.value.trim() || "Oryven",
+              notifyWatched: watchedEl.checked,
+              notifyRatings: ratingsEl.checked,
+            },
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          statusEl.textContent = body?.error?.message || "Failed to save configuration.";
+          return false;
+        }
+        if (body?.config?.webhookUrl) webhookEl.value = body.config.webhookUrl;
+        statusEl.textContent = T.saved;
+        return true;
+      }
+
+      document.getElementById("cfgForm").onsubmit = async (e) => {
+        e.preventDefault();
+        await saveConfig();
+      };
+
+      document.getElementById("testBtn").onclick = async () => {
+        statusEl.textContent = "";
+        const res = await fetch("/api/v1/p/oryven-plugin-discord/test", {
+          method: "POST",
+          credentials: "include",
+        });
+        const body = await res.json().catch(() => ({}));
+        statusEl.textContent = res.ok ? (body.message || T.tested) : (body?.error?.message || "Test failed.");
+      };
+
+      await loadConfig();
+    })();
+  </script>
+</body>
+</html>

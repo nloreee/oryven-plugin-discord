@@ -30,6 +30,7 @@ async function main(): Promise<void> {
   };
 
   await collectFiles("src", "src", files);
+  await collectFiles("server", "server", files);
   await collectFiles("ui", "ui", files);
 
   const zip = createZipArchive(files);
