@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 ## [1.2.0] - 2026-12-20
 - Updated for Oryven Plugin SDK v0.2.0 with repository metadata, allowedDomains (discord.com), and structured CHANGELOG.md support.

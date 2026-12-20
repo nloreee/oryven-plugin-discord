@@ -1,4 +1,4 @@
-﻿{
+{
     "id":  "oryven-plugin-discord",
     "name":  "Discord Webhooks",
     "description":  "Send rich Discord embeds when movies or episodes are watched, rated, or reviewed in Oryven.",
@@ -70,10 +70,10 @@
     "dependencies":  [
 
                      ],
-    "repositoryUrl":  "https://github.com/imLolloTv/oryven-plugin-discord",
     "routes":  [
 
                ],
+    "repositoryUrl":  "https://github.com/imLolloTv/oryven-plugin-discord",
     "allowedDomains":  [
                            "discord.com"
                        ]
