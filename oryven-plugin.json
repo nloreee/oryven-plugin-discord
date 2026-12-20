@@ -2,7 +2,7 @@
   "id": "oryven-plugin-discord",
   "name": "Discord Webhooks",
   "description": "Send automatic rich Discord embeds server-side whenever movies or episodes are watched, rated, or reviewed in Oryven.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "repositoryUrl": "https://github.com/imLolloTv/oryven-plugin-discord",
   "author": {
     "name": "imLolloTv",
@@ -33,6 +33,21 @@
       "label": "Webhook Display Name",
       "description": "Custom display name shown on Discord messages (default: Oryven).",
       "type": "string",
+      "required": false
+    },
+    {
+      "key": "language",
+      "label": "Message Language",
+      "description": "Language used for Discord webhook embeds (auto, it, en).",
+      "type": "select",
+      "options": ["auto", "it", "en"],
+      "required": false
+    },
+    {
+      "key": "avatarUrl",
+      "label": "Custom Avatar URL (optional)",
+      "description": "Public HTTPS PNG/JPG URL for the webhook avatar (defaults to the official Oryven logo).",
+      "type": "url",
       "required": false
     },
     {
