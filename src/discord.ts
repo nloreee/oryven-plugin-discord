@@ -1,7 +1,7 @@
 export type DiscordLocale = "en" | "it";
 
 export const DEFAULT_ORYVEN_AVATAR_URL =
-  "https://raw.githubusercontent.com/imLolloTv/oryven/main/apps/web/public/apple-touch-icon.png";
+  "https://raw.githubusercontent.com/nloreee/oryven/main/apps/web/public/apple-touch-icon.png";
 
 export interface DiscordEmbedField {
   name: string;

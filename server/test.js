@@ -2,7 +2,7 @@ const DISCORD_WEBHOOK_RE =
   /^https:\/\/(?:(?:ptb|canary)\.)?(?:discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+$/i;
 
 const DEFAULT_ORYVEN_AVATAR_URL =
-  "https://raw.githubusercontent.com/imLolloTv/oryven/main/apps/web/public/apple-touch-icon.png";
+  "https://raw.githubusercontent.com/nloreee/oryven/main/apps/web/public/apple-touch-icon.png";
 
 const PRIVATE_HOST_RE =
   /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?|.*\.local$)/i;

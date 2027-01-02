@@ -14,10 +14,10 @@ Official public Oryven plugin for sending rich Discord embeds when movies, TV sh
 In **Oryven Admin Console → Plugins → Install from GitHub**, enter:
 
 ```
-https://github.com/imLolloTv/oryven-plugin-discord
+https://github.com/nloreee/oryven-plugin-discord
 ```
 
-Or download the latest `oryven-plugin-discord.zip` from [GitHub Releases](https://github.com/imLolloTv/oryven-plugin-discord/releases).
+Or download the latest `oryven-plugin-discord.zip` from [GitHub Releases](https://github.com/nloreee/oryven-plugin-discord/releases).
 
 ## Development
 
